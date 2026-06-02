@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>FastFoodGo — Тамақ жеткізу</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;font-family:'DM Sans',sans-serif}
+#root{min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.3);border-radius:3px}
+body.light{background:#f5f4f0}
+body.dark{background:#0a0a0f}
+input,button,select,textarea{font-family:'DM Sans',sans-serif}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes slideIn{from{transform:translateX(120%)}to{transform:translateX(0)}}
+.fade-in{animation:fadeIn 0.4s ease forwards}
+@media(max-width:700px){
+  .desktop-only{display:none!important}
+  .mobile-col{flex-direction:column!important}
+  .mobile-full{width:100%!important}
+  .grid-1-col{grid-template-columns:1fr!important}
+}
+</style>
+</head>
+<body class="dark">
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback,createContext,useContext}=React;
+
+/* ─── TRANSLATIONS ─── */
+const LANGS={
+  kz:{
+    appName:"FastFoodGo",
+    tagline:"Тез және ыстық.",
+    subtitle:"Алматының жүздеген мейрамханасы — бір қосымшада",
+    search:"Мейрамхана немесе тағам іздеу...",
+    restaurants:"Мейрамханалар",
+    cart:"Себет",
+    profile:"Профиль",
+    admin:"Әкімші",
+    courier:"Курьер",
+    free:"Тегін",
+    min:"мин",
+    reviews:"пікір",
+    popular:"Танымал",
+    addToCart:"+ Қосу",
+    added:"✓",
+    checkout:"Тапсырыс беру",
+    subtotal:"Жиын",
+    delivery:"Жеткізу",
+    discount:"Жеңілдік",
+    total:"Барлығы",
+    promoCode:"Промокод",
+    apply:"OK",
+    promoApplied:"✅ FIRST20 промокоды қолданылды!",
+    orderAddress:"Жеткізу мекенжайы",
+    payMethod:"Төлем тәсілі",
+    emptyCart:"Себет бос",
+    goToMenu:"Менюге өту",
+    back:"← Артқа",
+    home:"Басты бет",
+    trackOrder:"Тапсырысты қадағалау",
+    login:"Кіру",
+    register:"Тіркелу",
+    logout:"Шығу",
+    email:"Email",
+    password:"Құпия сөз",
+    name:"Аты-жөні",
+    phone:"Телефон",
+    loginBtn:"Кіру",
+    registerBtn:"Тіркелу",
+    noAccount:"Аккаунт жоқ па?",
+    hasAccount:"Аккаунт бар ма?",
+    adminLogin:"Әкімші панелі",
+    adminPass:"Әкімші құпия сөзі",
+    wrongPass:"Қате логин немесе пароль",
+    onlineNow:"Онлайн",
+    offlineNow:"Оффлайн",
+    becomeСourier:"Курьер болу",
+    categories:{all:"Барлығы",burgers:"Бургерлер",pizza:"Пицца",sushi:"Суши",asia:"Азия",shawarma:"Шаурма",healthy:"Дұрыс тамақ"},
+    orderStatus:{placed:"Тапсырыс қабылданды",preparing:"Дайындалуда",ready:"Берілуге дайын",pickup:"Курьер алды",arrived:"Жеткізілді!"},
+    callCourier:"Курьерге қоңырау",
+    chatCourier:"Хабарлама жазу",
+    saveChanges:"Өзгерістерді сақтау",
+    myOrders:"Тапсырыстарым",
+    myAddresses:"Мекенжайларым",
+    myFavorites:"Таңдаулылар",
+    myProfile:"Менің профилім",
+    stats:"Статистика",
+    orders:"Тапсырыстар",
+    earnings:"Табыс",
+    rating:"Рейтинг",
+    activeOrder:"Белсенді тапсырыс",
+    pendingOrders:"Жаңа тапсырыстар",
+    accept:"✅ Қабылдау",
+    skip:"Өткізу",
+    dashboard:"Дашборд",
+    couriersTab:"Курьерлер",
+    restaurantsTab:"Мейрамханалар",
+    salesChart:"Сағаттық сатылым",
+    topRestaurants:"Үздік мейрамханалар",
+    promoBanner:"Бірінші тапсырысқа 20% жеңілдік!",
+    promoCode2:"Промокод: FIRST20",
+    deliveryTime:"Жеткізу уақыты",
+    estimatedTime:"Күтілетін уақыт",
+    liveMap:"Жеткізу картасы",
+    deliverySteps:"Тапсырыс күйі",
+    addAddress:"+ Мекенжай қосу",
+    editBtn:"✏️ Өзг.",
+    deleteBtn:"🗑",
+    addRestaurant:"+ Мейрамхана қосу",
+    latestOrders:"Соңғы тапсырыстар",
+    lightMode:"☀️",
+    darkMode:"🌙",
+    courierstatus0:"Мейрамханаға барудамын",
+    courierstatus1:"Тапсырысты алдым",
+    courierstatus2:"Клиентке барудамын",
+    courierstatus3:"Жеткіздім ✅",
+    nextBtn0:"Мейрамханаға жеттім →",
+    nextBtn1:"Тапсырысты алдым →",
+    nextBtn2:"Тапсырысты жеткіздім ✅",
+    finishBtn:"Аяқтау және келесіні алу",
+    securePayment:"🔒 Қауіпсіз SSL төлем",
+    callUs:"Бізге хабарласыңыз",
+    freeDeliveryHint:"5000₸-дан жоғары тапсырысқа жеткізу тегін!",
+  },
+  ru:{
+    appName:"FastFoodGo",
+    tagline:"Быстро и горячо.",
+    subtitle:"Сотни ресторанов Алматы — в одном приложении",
+    search:"Найти ресторан или блюдо...",
+    restaurants:"Рестораны",
+    cart:"Корзина",
+    profile:"Профиль",
+    admin:"Админ",
+    courier:"Курьер",
+    free:"Бесплатно",
+    min:"мин",
+    reviews:"отзывов",
+    popular:"Популярное",
+    addToCart:"+ Добавить",
+    added:"✓",
+    checkout:"Оформить заказ",
+    subtotal:"Подытог",
+    delivery:"Доставка",
+    discount:"Скидка",
+    total:"Итого",
+    promoCode:"Промокод",
+    apply:"OK",
+    promoApplied:"✅ Промокод FIRST20 применён!",
+    orderAddress:"Адрес доставки",
+    payMethod:"Способ оплаты",
+    emptyCart:"Корзина пуста",
+    goToMenu:"Перейти к меню",
+    back:"← Назад",
+    home:"На главную",
+    trackOrder:"Отслеживание заказа",
+    login:"Войти",
+    register:"Регистрация",
+    logout:"Выйти",
+    email:"Email",
+    password:"Пароль",
+    name:"Имя и фамилия",
+    phone:"Телефон",
+    loginBtn:"Войти",
+    registerBtn:"Зарегистрироваться",
+    noAccount:"Нет аккаунта?",
+    hasAccount:"Есть аккаунт?",
+    adminLogin:"Панель администратора",
+    adminPass:"Пароль администратора",
+    wrongPass:"Неверный логин или пароль",
+    onlineNow:"Онлайн",
+    offlineNow:"Офлайн",
+    becomeСourier:"Стать курьером",
+    categories:{all:"Все",burgers:"Бургеры",pizza:"Пицца",sushi:"Суши",asia:"Азия",shawarma:"Шаурма",healthy:"Здоровое"},
+    orderStatus:{placed:"Заказ принят",preparing:"Готовится",ready:"Готов к выдаче",pickup:"Курьер забрал",arrived:"Доставлено!"},
+    callCourier:"Позвонить курьеру",
+    chatCourier:"Написать курьеру",
+    saveChanges:"Сохранить изменения",
+    myOrders:"Мои заказы",
+    myAddresses:"Мои адреса",
+    myFavorites:"Избранное",
+    myProfile:"Мой профиль",
+    stats:"Статистика",
+    orders:"Заказы",
+    earnings:"Заработок",
+    rating:"Рейтинг",
+    activeOrder:"Активный заказ",
+    pendingOrders:"Новые заказы",
+    accept:"✅ Принять",
+    skip:"Пропустить",
+    dashboard:"Дашборд",
+    couriersTab:"Курьеры",
+    restaurantsTab:"Рестораны",
+    salesChart:"Продажи по часам",
+    topRestaurants:"Топ рестораны",
+    promoBanner:"Скидка 20% на первый заказ!",
+    promoCode2:"Промокод: FIRST20",
+    deliveryTime:"Время доставки",
+    estimatedTime:"Ожидаемое время",
+    liveMap:"Карта доставки",
+    deliverySteps:"Статус заказа",
+    addAddress:"+ Добавить адрес",
+    editBtn:"✏️ Ред.",
+    deleteBtn:"🗑",
+    addRestaurant:"+ Добавить ресторан",
+    latestOrders:"Последние заказы",
+    lightMode:"☀️",
+    darkMode:"🌙",
+    courierstatus0:"Еду в ресторан",
+    courierstatus1:"Забрал заказ",
+    courierstatus2:"В пути к клиенту",
+    courierstatus3:"Доставлено ✅",
+    nextBtn0:"Приехал в ресторан →",
+    nextBtn1:"Забрал заказ →",
+    nextBtn2:"Доставил заказ ✅",
+    finishBtn:"Завершить и взять следующий",
+    securePayment:"🔒 Безопасная оплата SSL",
+    callUs:"Свяжитесь с нами",
+    freeDeliveryHint:"Бесплатная доставка от 5000₸!",
+  },
+  en:{
+    appName:"FastFoodGo",
+    tagline:"Fast and hot.",
+    subtitle:"Hundreds of Almaty restaurants — in one app",
+    search:"Search restaurant or dish...",
+    restaurants:"Restaurants",
+    cart:"Cart",
+    profile:"Profile",
+    admin:"Admin",
+    courier:"Courier",
+    free:"Free",
+    min:"min",
+    reviews:"reviews",
+    popular:"Popular",
+    addToCart:"+ Add",
+    added:"✓",
+    checkout:"Place order",
+    subtotal:"Subtotal",
+    delivery:"Delivery",
+    discount:"Discount",
+    total:"Total",
+    promoCode:"Promo code",
+    apply:"OK",
+    promoApplied:"✅ FIRST20 applied!",
+    orderAddress:"Delivery address",
+    payMethod:"Payment method",
+    emptyCart:"Cart is empty",
+    goToMenu:"Browse menu",
+    back:"← Back",
+    home:"Home",
+    trackOrder:"Track order",
+    login:"Sign in",
+    register:"Sign up",
+    logout:"Sign out",
+    email:"Email",
+    password:"Password",
+    name:"Full name",
+    phone:"Phone",
+    loginBtn:"Sign in",
+    registerBtn:"Create account",
+    noAccount:"Don't have an account?",
+    hasAccount:"Already have an account?",
+    adminLogin:"Admin panel",
+    adminPass:"Admin password",
+    wrongPass:"Invalid login or password",
+    onlineNow:"Online",
+    offlineNow:"Offline",
+    becomeСourier:"Become a courier",
+    categories:{all:"All",burgers:"Burgers",pizza:"Pizza",sushi:"Sushi",asia:"Asian",shawarma:"Shawarma",healthy:"Healthy"},
+    orderStatus:{placed:"Order placed",preparing:"Preparing",ready:"Ready for pickup",pickup:"Courier picked up",arrived:"Delivered!"},
+    callCourier:"Call courier",
+    chatCourier:"Message courier",
+    saveChanges:"Save changes",
+    myOrders:"My orders",
+    myAddresses:"My addresses",
+    myFavorites:"Favorites",
+    myProfile:"My profile",
+    stats:"Statistics",
+    orders:"Orders",
+    earnings:"Earnings",
+    rating:"Rating",
+    activeOrder:"Active order",
+    pendingOrders:"New orders",
+    accept:"✅ Accept",
+    skip:"Skip",
+    dashboard:"Dashboard",
+    couriersTab:"Couriers",
+    restaurantsTab:"Restaurants",
+    salesChart:"Hourly sales",
+    topRestaurants:"Top restaurants",
+    promoBanner:"20% off your first order!",
+    promoCode2:"Code: FIRST20",
+    deliveryTime:"Delivery time",
+    estimatedTime:"Estimated time",
+    liveMap:"Delivery map",
+    deliverySteps:"Order status",
+    addAddress:"+ Add address",
+    editBtn:"✏️ Edit",
+    deleteBtn:"🗑",
+    addRestaurant:"+ Add restaurant",
+    latestOrders:"Latest orders",
+    lightMode:"☀️",
+    darkMode:"🌙",
+    courierstatus0:"Going to restaurant",
+    courierstatus1:"Picked up order",
+    courierstatus2:"On the way",
+    courierstatus3:"Delivered ✅",
+    nextBtn0:"Arrived at restaurant →",
+    nextBtn1:"Picked up order →",
+    nextBtn2:"Order delivered ✅",
+    finishBtn:"Finish and take next",
+    securePayment:"🔒 Secure SSL payment",
+    callUs:"Contact us",
+    freeDeliveryHint:"Free delivery over 5000₸!",
+  }
+};
+
+/* ─── THEME CONTEXT ─── */
+const ThemeCtx=createContext({dark:true,setDark:()=>{},lang:"ru",setLang:()=>{}});
+const useTheme=()=>useContext(ThemeCtx);
+
+/* ─── DATA ─── */
+const RESTAURANTS=[
+  {id:1,name:"Burger Palace",emoji:"🍔",category:"burgers",rating:4.8,time:"20-30",deliveryFree:true,tags:["popular","hit"],discount:"10%",img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80",count:243},
+  {id:2,name:"Pizza Roma",emoji:"🍕",category:"pizza",rating:4.7,time:"25-35",deliveryFee:199,tags:["italian"],discount:null,img:"https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&q=80",count:187},
+  {id:3,name:"Sushi Master",emoji:"🍱",category:"sushi",rating:4.9,time:"30-40",deliveryFree:true,tags:["premium","hit"],discount:null,img:"https://images.unsplash.com/photo-1553621042-f6e147245754?w=600&q=80",count:312},
+  {id:4,name:"Wok & Roll",emoji:"🥢",category:"asia",rating:4.6,time:"20-25",deliveryFee:150,tags:["spicy"],discount:"15%",img:"https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?w=600&q=80",count:156},
+  {id:5,name:"Shawarma King",emoji:"🌯",category:"shawarma",rating:4.5,time:"15-20",deliveryFree:true,tags:["fast"],discount:"20%",img:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=600&q=80",count:421},
+  {id:6,name:"Green Garden",emoji:"🥗",category:"healthy",rating:4.7,time:"25-30",deliveryFee:199,tags:["vegan"],discount:null,img:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&q=80",count:98},
+];
+
+const MENU={
+  1:[
+    {id:101,name:"Классик Бургер",desc:"Сочная котлета, соус BBQ, маринованные огурцы, лук",price:2490,cal:650,emoji:"🍔",popular:true,img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300&q=80"},
+    {id:102,name:"Двойной Чизбургер",desc:"Двойная котлета, двойной сыр, специальный соус",price:3190,cal:850,emoji:"🧀",popular:false,img:"https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=300&q=80"},
+    {id:103,name:"Куриный Бургер",desc:"Хрустящая курица, соус тар-тар, листья салата",price:2190,cal:520,emoji:"🐔",popular:true,img:"https://images.unsplash.com/photo-1606755962773-d324e0a13086?w=300&q=80"},
+    {id:104,name:"Картошка фри",desc:"Хрустящий картофель с морской солью",price:890,cal:380,emoji:"🍟",popular:false,img:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=300&q=80"},
+    {id:105,name:"Coca-Cola 0.5л",desc:"Холодная газировка",price:490,cal:200,emoji:"🥤",popular:false,img:"https://images.unsplash.com/photo-1554866585-cd94860890b7?w=300&q=80"},
+  ],
+  2:[
+    {id:201,name:"Маргарита",desc:"Томатный соус, моцарелла, свежий базилик",price:3490,cal:720,emoji:"🍕",popular:true,img:"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=300&q=80"},
+    {id:202,name:"Пепперони",desc:"Пепперони, моцарелла, томатный соус",price:3990,cal:880,emoji:"🌶️",popular:true,img:"https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=300&q=80"},
+    {id:203,name:"Четыре сыра",desc:"Моцарелла, горгонзола, пармезан, чеддер",price:4490,cal:950,emoji:"🧀",popular:false,img:"https://images.unsplash.com/photo-1513104890138-7c749659a591?w=300&q=80"},
+  ],
+  3:[
+    {id:301,name:"Ролл Калифорния",desc:"Краб, авокадо, огурец, кунжут",price:2890,cal:420,emoji:"🍙",popular:true,img:"https://images.unsplash.com/photo-1617196034183-421b4040ed20?w=300&q=80"},
+    {id:302,name:"Сашими Лосось",desc:"Свежий атлантический лосось, 8 кусков",price:4290,cal:350,emoji:"🐟",popular:true,img:"https://images.unsplash.com/photo-1553621042-f6e147245754?w=300&q=80"},
+    {id:303,name:"Нигири Тунец",desc:"Рис, свежий тунец, васаби",price:3490,cal:380,emoji:"🍱",popular:false,img:"https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=300&q=80"},
+  ],
+  4:[
+    {id:401,name:"Пад Тай",desc:"Рисовая лапша, креветки, яйцо, арахис, соус тамаринд",price:2990,cal:580,emoji:"🍜",popular:true,img:"https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?w=300&q=80"},
+    {id:402,name:"Том Ям",desc:"Острый суп с креветками, грибами, лемонграссом",price:2490,cal:320,emoji:"🍲",popular:true,img:"https://images.unsplash.com/photo-1547592166-23ac45744acd?w=300&q=80"},
+    {id:403,name:"Вок с курицей",desc:"Курица, болгарский перец, соус терияки, рис",price:2190,cal:490,emoji:"🥘",popular:false,img:"https://images.unsplash.com/photo-1512058454905-6b841e7ad132?w=300&q=80"},
+  ],
+  5:[
+    {id:501,name:"Шаурма Classic",desc:"Курица, овощи, соус чесночный, лаваш",price:1490,cal:520,emoji:"🌯",popular:true,img:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=300&q=80"},
+    {id:502,name:"Шаурма Double",desc:"Двойная порция мяса, два соуса, лаваш",price:2190,cal:780,emoji:"🌮",popular:true,img:"https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=300&q=80"},
+    {id:503,name:"Хот-дог",desc:"Сосиска, горчица, кетчуп, маринованный огурец",price:990,cal:380,emoji:"🌭",popular:false,img:"https://images.unsplash.com/photo-1612392061787-2d1bb0e0e880?w=300&q=80"},
+  ],
+  6:[
+    {id:601,name:"Греческий салат",desc:"Огурцы, помидоры, оливки, фета, орегано",price:1990,cal:280,emoji:"🥗",popular:true,img:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300&q=80"},
+    {id:602,name:"Боул с киноа",desc:"Киноа, авокадо, нут, свежие овощи, тахини",price:2490,cal:420,emoji:"🥙",popular:true,img:"https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300&q=80"},
+    {id:603,name:"Смузи-боул",desc:"Манго, банан, черника, гранола, семена чиа",price:1790,cal:350,emoji:"🫐",popular:false,img:"https://images.unsplash.com/photo-1505253716362-afaea1d3d1af?w=300&q=80"},
+  ],
+};
+
+/* ─── ADMIN CREDENTIALS ─── */
+const ADMIN_CREDS={login:"admin@fastfoodgo.kz",password:"Admin@2025!"};
+
+/* ─── LOCAL STORAGE HOOK ─── */
+function useLS(key,init){
+  const[val,setVal]=useState(()=>{try{const s=localStorage.getItem(key);return s?JSON.parse(s):init;}catch{return init;}});
+  const set=useCallback(v=>{setVal(v);try{localStorage.setItem(key,JSON.stringify(v));}catch{}},[key]);
+  return[val,set];
+}
+
+/* ─── THEME TOKENS ─── */
+function getT(dark){
+  if(dark)return{
+    bg:"#0a0a0f",bgCard:"#13131a",bgCardHover:"#1a1a24",bgGlass:"rgba(255,255,255,0.04)",
+    accent:"#f5a623",accentGlow:"rgba(245,166,35,0.2)",accentDark:"#c8861a",
+    blue:"#3b82f6",green:"#22c55e",red:"#ef4444",
+    text:"#f0eff4",textMuted:"#8b8a99",textSub:"#5a5970",
+    border:"rgba(255,255,255,0.07)",borderHover:"rgba(245,166,35,0.3)",
+    navBg:"rgba(10,10,15,0.9)",inputBg:"#13131a",
+  };
+  return{
+    bg:"#f5f4f0",bgCard:"#ffffff",bgCardHover:"#f8f7f3",bgGlass:"rgba(0,0,0,0.03)",
+    accent:"#e8920a",accentGlow:"rgba(232,146,10,0.15)",accentDark:"#c8780a",
+    blue:"#2563eb",green:"#16a34a",red:"#dc2626",
+    text:"#1a1914",textMuted:"#6b6960",textSub:"#9c9b94",
+    border:"rgba(0,0,0,0.08)",borderHover:"rgba(232,146,10,0.4)",
+    navBg:"rgba(245,244,240,0.92)",inputBg:"#ffffff",
+  };
+}
+
+/* ─── MINI COMPONENTS ─── */
+function Badge({children,color}){
+  const{dark}=useTheme();const T=getT(dark);const c=color||T.accent;
+  return <span style={{background:c+"22",color:c,border:`1px solid ${c}44`,borderRadius:20,padding:"2px 10px",fontSize:11,fontWeight:600,letterSpacing:0.5,whiteSpace:"nowrap"}}>{children}</span>;
+}
+function Star({rating}){const{dark}=useTheme();const T=getT(dark);return <span style={{color:T.accent,fontWeight:700,fontSize:13}}>★ {rating}</span>;}
+
+function Card({children,style={},onClick,hover=true}){
+  const{dark}=useTheme();const T=getT(dark);
+  const[hov,setHov]=useState(false);
+  return <div onClick={onClick} onMouseEnter={()=>hover&&setHov(true)} onMouseLeave={()=>setHov(false)} style={{
+    background:hov&&onClick?T.bgCardHover:T.bgCard,border:`1px solid ${hov&&onClick?T.borderHover:T.border}`,
+    borderRadius:20,padding:"1.25rem",cursor:onClick?"pointer":"default",
+    transition:"all 0.22s",transform:hov&&onClick?"translateY(-2px)":"none",
+    boxShadow:hov&&onClick?`0 8px 32px ${T.accentGlow}`:"none",...style
+  }}>{children}</div>;
+}
+
+function Btn({children,onClick,variant="primary",style={},size="md",disabled=false,fullWidth=false}){
+  const{dark}=useTheme();const T=getT(dark);
+  const[hov,setHov]=useState(false);
+  const pad=size==="sm"?"8px 14px":size==="lg"?"15px 32px":"11px 22px";
+  const fs=size==="sm"?13:size==="lg"?15:14;
+  const bg=variant==="primary"?(hov?T.accentDark:T.accent)
+    :variant==="ghost"?(hov?T.bgGlass:"transparent")
+    :variant==="danger"?(hov?"#b91c1c":T.red)
+    :variant==="green"?(hov?"#15803d":T.green)
+    :hov?T.bgCardHover:T.bgCard;
+  return <button disabled={disabled} onClick={onClick} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} style={{
+    background:bg,color:variant==="primary"||variant==="danger"||variant==="green"?"#fff":T.text,
+    border:`1px solid ${variant==="primary"||variant==="danger"||variant==="green"?"transparent":T.border}`,
+    borderRadius:12,padding:pad,fontSize:fs,fontWeight:600,cursor:disabled?"not-allowed":"pointer",
+    opacity:disabled?0.5:1,transition:"all 0.18s",outline:"none",fontFamily:"'DM Sans',sans-serif",
+    width:fullWidth?"100%":"auto",...style
+  }}>{children}</button>;
+}
+
+function Inp({placeholder,value,onChange,type="text",style={}}){
+  const{dark}=useTheme();const T=getT(dark);
+  const[focus,setFocus]=useState(false);
+  return <input value={value} onChange={onChange} type={type} onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)} placeholder={placeholder} style={{
+    width:"100%",background:T.inputBg,border:`1px solid ${focus?T.accent:T.border}`,borderRadius:12,
+    padding:"12px 16px",fontSize:14,color:T.text,outline:"none",boxSizing:"border-box",
+    boxShadow:focus?`0 0 0 3px ${T.accentGlow}`:"none",transition:"all 0.2s",...style
+  }}/>;
+}
+
+function Toast({msg,onClose}){
+  const{dark}=useTheme();const T=getT(dark);
+  useEffect(()=>{const t=setTimeout(onClose,3000);return()=>clearTimeout(t);},[]);
+  return <div style={{position:"fixed",top:80,right:20,zIndex:9999,background:T.bgCard,border:`1px solid ${T.green}`,borderRadius:14,padding:"12px 20px",color:T.green,fontWeight:600,fontSize:14,boxShadow:`0 8px 32px ${T.accentGlow}`,animation:"slideIn 0.3s ease"}}>{msg}</div>;
+}
+
+/* ─── COURIER MAP ─── */
+function CourierMap({status}){
+  const{dark}=useTheme();const T=getT(dark);
+  const canvasRef=useRef(null);
+  const animRef=useRef(null);
+  const posRef=useRef({t:0});
+  const route=[{x:0.12,y:0.8},{x:0.28,y:0.62},{x:0.42,y:0.55},{x:0.55,y:0.44},{x:0.68,y:0.33},{x:0.82,y:0.24}];
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const lerpPt=(pts,t)=>{const seg=pts.length-1;const i=Math.min(Math.floor(t*seg),seg-1);const lt=t*seg-i;return{x:lerp(pts[i].x,pts[i+1].x,lt),y:lerp(pts[i].y,pts[i+1].y,lt)};};
+  const targetT=status==="arrived"?1:status==="pickup"?0.4:status==="ready"?0.12:0;
+  useEffect(()=>{
+    const canvas=canvasRef.current;if(!canvas)return;
+    const ctx=canvas.getContext("2d");const W=canvas.width,H=canvas.height;
+    const gridColor=dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.06)";
+    const roadColor=dark?"rgba(255,255,255,0.09)":"rgba(0,0,0,0.1)";
+    const bgColor=dark?"#0f1117":"#e8e8e0";
+    const draw=()=>{
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle=bgColor;ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle=gridColor;ctx.lineWidth=1;
+      for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(i*W/11,0);ctx.lineTo(i*W/11,H);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*H/11);ctx.lineTo(W,i*H/11);ctx.stroke();}
+      const roads=[[[0.05,0.95],[0.5,0.5],[0.95,0.05]],[[0,0.45],[1,0.45]],[[0.5,0],[0.5,1]],[[0,0.25],[1,0.72]],[[0.22,0],[0.78,1]]];
+      ctx.strokeStyle=roadColor;ctx.lineWidth=3;
+      roads.forEach(pts=>{ctx.beginPath();ctx.moveTo(pts[0][0]*W,pts[0][1]*H);pts.slice(1).forEach(p=>ctx.lineTo(p[0]*W,p[1]*H));ctx.stroke();});
+      ctx.shadowColor=T.accent;ctx.shadowBlur=4;ctx.strokeStyle=T.accent+"55";ctx.lineWidth=2;ctx.setLineDash([7,5]);
+      ctx.beginPath();ctx.moveTo(route[0].x*W,route[0].y*H);route.forEach(p=>ctx.lineTo(p.x*W,p.y*H));ctx.stroke();
+      ctx.setLineDash([]);ctx.shadowBlur=0;
+      const t=posRef.current.t;
+      ctx.strokeStyle=T.accent;ctx.lineWidth=3;ctx.beginPath();
+      for(let i=0;i<=80;i++){const pt=lerpPt(route,Math.min(i/80,t));i===0?ctx.moveTo(pt.x*W,pt.y*H):ctx.lineTo(pt.x*W,pt.y*H);}ctx.stroke();
+      const dest=route[route.length-1];
+      ctx.shadowColor=T.blue;ctx.shadowBlur=14;ctx.fillStyle=T.blue;
+      ctx.beginPath();ctx.arc(dest.x*W,dest.y*H,8,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(dest.x*W,dest.y*H,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      const courier=lerpPt(route,t);
+      ctx.shadowColor=T.accent;ctx.shadowBlur=18;ctx.fillStyle=T.accent;
+      ctx.beginPath();ctx.arc(courier.x*W,courier.y*H,13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🛵",courier.x*W,courier.y*H+1);ctx.shadowBlur=0;
+      const pulse=(Date.now()%1400)/1400;ctx.strokeStyle=`rgba(245,166,35,${0.5*(1-pulse)})`;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(courier.x*W,courier.y*H,13+pulse*26,0,Math.PI*2);ctx.stroke();
+    };
+    const animate=()=>{posRef.current.t+=(targetT-posRef.current.t)*0.02;draw();animRef.current=requestAnimationFrame(animate);};
+    animate();return()=>cancelAnimationFrame(animRef.current);
+  },[status,dark]);
+  return <canvas ref={canvasRef} width={500} height={280} style={{width:"100%",borderRadius:16,display:"block"}}/>;
+}
+
+/* ─── NAVBAR ─── */
+function Navbar({navigate,cart,user,setUser}){
+  const{dark,setDark,lang,setLang}=useTheme();const T=getT(dark);
+  const[menuOpen,setMenuOpen]=useState(false);
+  const count=Object.entries(cart).filter(([k])=>k!=="_items").reduce((a,[,v])=>a+v,0);
+  const L=LANGS[lang];
+  const ff="'Syne',sans-serif";
+  return <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+    <div style={{maxWidth:1200,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",height:60}}>
+      <span onClick={()=>navigate("home")} style={{fontSize:18,fontWeight:900,background:`linear-gradient(135deg,${T.accent},#ff6b35)`,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",cursor:"pointer",fontFamily:ff,whiteSpace:"nowrap"}}>⚡ {L.appName}</span>
+      {/* Desktop nav */}
+      <div className="desktop-only" style={{display:"flex",gap:"6px",alignItems:"center",flexWrap:"nowrap"}}>
+        <Btn variant="ghost" size="sm" onClick={()=>setDark(d=>!d)}>{dark?L.lightMode:L.darkMode}</Btn>
+        <select onChange={e=>setLang(e.target.value)} value={lang} style={{background:T.bgCard,color:T.text,border:`1px solid ${T.border}`,borderRadius:10,padding:"7px 10px",fontSize:13,cursor:"pointer",outline:"none"}}>
+          <option value="kz">🇰🇿 Қаз</option>
+          <option value="ru">🇷🇺 Рус</option>
+          <option value="en">🇬🇧 Eng</option>
+        </select>
+        {user?<>
+          <Btn variant="ghost" size="sm" onClick={()=>navigate("account")}>👤 {user.name.split(" ")[0]}</Btn>
+          {user.isAdmin&&<Btn variant="ghost" size="sm" onClick={()=>navigate("admin")}>⚙️ {L.admin}</Btn>}
+          <Btn variant="ghost" size="sm" onClick={()=>setUser(null)}>↩ {L.logout}</Btn>
+        </>:<>
+          <Btn variant="ghost" size="sm" onClick={()=>navigate("login")}>{L.login}</Btn>
+        </>}
+        <Btn size="sm" onClick={()=>navigate("cart")}>
+          🛒 {L.cart} {count>0&&<span style={{background:T.red,borderRadius:"50%",width:18,height:18,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:11,marginLeft:4,color:"#fff"}}>{count}</span>}
+        </Btn>
+      </div>
+      {/* Mobile burger */}
+      <div style={{display:"flex",gap:8,alignItems:"center"}}>
+        <Btn size="sm" onClick={()=>navigate("cart")} style={{padding:"8px 12px"}}>
+          🛒{count>0&&<span style={{background:T.red,borderRadius:"50%",width:16,height:16,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:10,marginLeft:3,color:"#fff"}}>{count}</span>}
+        </Btn>
+        <button onClick={()=>setMenuOpen(m=>!m)} className="mobile-only" style={{background:T.bgCard,border:`1px solid ${T.border}`,borderRadius:10,padding:"8px 12px",color:T.text,cursor:"pointer",fontSize:18}}>☰</button>
+      </div>
+    </div>
+    {menuOpen&&<div style={{background:T.bgCard,border:`1px solid ${T.border}`,borderRadius:16,margin:"0 8px 8px",padding:"1rem",display:"flex",flexDirection:"column",gap:8}}>
+      <div style={{display:"flex",gap:8,justifyContent:"space-between",alignItems:"center"}}>
+        <Btn variant="ghost" size="sm" onClick={()=>setDark(d=>!d)}>{dark?L.lightMode:L.darkMode}</Btn>
+        <select onChange={e=>{setLang(e.target.value);setMenuOpen(false);}} value={lang} style={{background:T.inputBg,color:T.text,border:`1px solid ${T.border}`,borderRadius:10,padding:"7px 10px",fontSize:13,cursor:"pointer",outline:"none",flex:1}}>
+          <option value="kz">🇰🇿 Қаз</option>
+          <option value="ru">🇷🇺 Рус</option>
+          <option value="en">🇬🇧 Eng</option>
+        </select>
+      </div>
+      {user?<>
+        <Btn variant="ghost" onClick={()=>{navigate("account");setMenuOpen(false);}}>👤 {user.name}</Btn>
+        {user.isAdmin&&<Btn variant="ghost" onClick={()=>{navigate("admin");setMenuOpen(false);}}>⚙️ {L.admin}</Btn>}
+        <Btn variant="ghost" onClick={()=>{setUser(null);setMenuOpen(false);}}>↩ {L.logout}</Btn>
+      </>:<Btn onClick={()=>{navigate("login");setMenuOpen(false);}}>{L.login}</Btn>}
+    </div>}
+    <style>{`.mobile-only{display:none}@media(max-width:700px){.mobile-only{display:block}}`}</style>
+  </nav>;
+}
+
+/* ─── AUTH PAGE ─── */
+function AuthPage({navigate,setUser,mode="login"}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[isLogin,setIsLogin]=useState(mode==="login");
+  const[name,setName]=useState("");
+  const[email,setEmail]=useState("");
+  const[phone,setPhone]=useState("");
+  const[pass,setPass]=useState("");
+  const[err,setErr]=useState("");
+  const[users,setUsers]=useLS("ffg_users",[]);
+  const ff="'Syne',sans-serif";
+  const handleLogin=()=>{
+    setErr("");
+    const found=users.find(u=>u.email===email&&u.pass===pass);
+    if(found){setUser(found);navigate("home");}
+    else setErr(L.wrongPass);
+  };
+  const handleRegister=()=>{
+    setErr("");
+    if(!name||!email||!pass||!phone){setErr("Барлық өрістерді толтырыңыз / Заполните все поля");return;}
+    if(users.find(u=>u.email===email)){setErr("Email уже зарегистрирован");return;}
+    const nu={id:Date.now(),name,email,phone,pass,isAdmin:false};
+    setUsers([...users,nu]);setUser(nu);navigate("home");
+  };
+  return <div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem",fontFamily:"'DM Sans',sans-serif"}}>
+    <div style={{width:"100%",maxWidth:400}} className="fade-in">
+      <div style={{textAlign:"center",marginBottom:"2rem"}}>
+        <div style={{fontSize:40,marginBottom:8}}>⚡</div>
+        <h1 style={{fontFamily:ff,fontWeight:900,fontSize:28,background:`linear-gradient(135deg,${T.accent},#ff6b35)`,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",margin:"0 0 0.5rem"}}>{L.appName}</h1>
+      </div>
+      <Card style={{padding:"2rem"}}>
+        <h2 style={{fontFamily:ff,fontWeight:800,fontSize:20,color:T.text,margin:"0 0 1.5rem",textAlign:"center"}}>{isLogin?L.login:L.register}</h2>
+        <div style={{display:"flex",gap:8,marginBottom:"1.5rem"}}>
+          <button onClick={()=>setIsLogin(true)} style={{flex:1,padding:"10px",borderRadius:10,border:`1px solid ${isLogin?T.accent:T.border}`,background:isLogin?T.accent+"22":"transparent",color:isLogin?T.accent:T.textMuted,fontWeight:600,cursor:"pointer",fontSize:13,transition:"all 0.18s"}}>{L.loginBtn}</button>
+          <button onClick={()=>setIsLogin(false)} style={{flex:1,padding:"10px",borderRadius:10,border:`1px solid ${!isLogin?T.accent:T.border}`,background:!isLogin?T.accent+"22":"transparent",color:!isLogin?T.accent:T.textMuted,fontWeight:600,cursor:"pointer",fontSize:13,transition:"all 0.18s"}}>{L.registerBtn}</button>
+        </div>
+        <div style={{display:"grid",gap:"0.75rem"}}>
+          {!isLogin&&<Inp placeholder={L.name} value={name} onChange={e=>setName(e.target.value)}/>}
+          <Inp placeholder={L.email} value={email} onChange={e=>setEmail(e.target.value)} type="email"/>
+          {!isLogin&&<Inp placeholder={L.phone} value={phone} onChange={e=>setPhone(e.target.value)}/>}
+          <Inp placeholder={L.password} value={pass} onChange={e=>setPass(e.target.value)} type="password"/>
+          {err&&<div style={{color:T.red,fontSize:13,padding:"8px 12px",background:T.red+"11",borderRadius:8}}>{err}</div>}
+          <Btn fullWidth onClick={isLogin?handleLogin:handleRegister} size="lg">{isLogin?L.loginBtn:L.registerBtn}</Btn>
+        </div>
+        <div style={{textAlign:"center",marginTop:"1rem",fontSize:13,color:T.textMuted}}>
+          {isLogin?L.noAccount:L.hasAccount}{" "}
+          <span onClick={()=>setIsLogin(l=>!l)} style={{color:T.accent,cursor:"pointer",fontWeight:600}}>{isLogin?L.registerBtn:L.loginBtn}</span>
+        </div>
+        <div style={{borderTop:`1px solid ${T.border}`,marginTop:"1.5rem",paddingTop:"1rem",textAlign:"center"}}>
+          <span onClick={()=>navigate("admin-login")} style={{color:T.textMuted,fontSize:13,cursor:"pointer",textDecoration:"underline"}}>⚙️ {L.admin}</span>
+        </div>
+      </Card>
+      <div style={{textAlign:"center",marginTop:"1rem"}}>
+        <Btn variant="ghost" onClick={()=>navigate("home")}>← {L.home}</Btn>
+      </div>
+    </div>
+  </div>;
+}
+
+/* ─── ADMIN LOGIN ─── */
+function AdminLoginPage({navigate,setUser}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[login,setLogin]=useState("");
+  const[pass,setPass]=useState("");
+  const[err,setErr]=useState("");
+  const ff="'Syne',sans-serif";
+  const handleLogin=()=>{
+    if(login===ADMIN_CREDS.login&&pass===ADMIN_CREDS.password){
+      setUser({id:"admin",name:"Admin",email:ADMIN_CREDS.login,isAdmin:true});
+      navigate("admin");
+    }else setErr(L.wrongPass);
+  };
+  return <div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
+    <div style={{width:"100%",maxWidth:400}} className="fade-in">
+      <Card style={{padding:"2rem"}}>
+        <div style={{textAlign:"center",marginBottom:"1.5rem"}}>
+          <div style={{fontSize:36,marginBottom:8}}>⚙️</div>
+          <h2 style={{fontFamily:ff,fontWeight:900,fontSize:22,color:T.text}}>{L.adminLogin}</h2>
+          <p style={{color:T.textMuted,fontSize:13,marginTop:4}}>admin@fastfoodgo.kz / Admin@2025!</p>
+        </div>
+        <div style={{display:"grid",gap:"0.75rem"}}>
+          <Inp placeholder={L.email} value={login} onChange={e=>setLogin(e.target.value)} type="email"/>
+          <Inp placeholder={L.adminPass} value={pass} onChange={e=>setPass(e.target.value)} type="password"/>
+          {err&&<div style={{color:T.red,fontSize:13,padding:"8px 12px",background:T.red+"11",borderRadius:8}}>{err}</div>}
+          <Btn fullWidth onClick={handleLogin} size="lg">{L.loginBtn}</Btn>
+        </div>
+        <div style={{textAlign:"center",marginTop:"1rem"}}>
+          <Btn variant="ghost" onClick={()=>navigate("login")}>← {L.back}</Btn>
+        </div>
+      </Card>
+    </div>
+  </div>;
+}
+
+/* ─── HOME PAGE ─── */
+function HomePage({navigate,cart,setCart,user}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[search,setSearch]=useState("");
+  const[cat,setCat]=useState("all");
+  const cats=["all","burgers","pizza","sushi","asia","shawarma","healthy"];
+  const filtered=RESTAURANTS.filter(r=>(cat==="all"||r.category===cat)&&r.name.toLowerCase().includes(search.toLowerCase()));
+  const ff="'Syne',sans-serif";
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <Navbar navigate={navigate} cart={cart} user={user} setUser={()=>{}}/>
+    <div style={{maxWidth:1200,margin:"0 auto",padding:"2rem 1rem 4rem"}} className="fade-in">
+      {/* Hero */}
+      <div style={{textAlign:"center",marginBottom:"2.5rem"}}>
+        <div style={{display:"inline-block",background:T.accentGlow,border:`1px solid ${T.accent}44`,borderRadius:30,padding:"5px 16px",fontSize:12,color:T.accent,marginBottom:"0.75rem"}}>🚀 {L.deliveryTime}: 20–40 {L.min}</div>
+        <h1 style={{fontSize:"clamp(1.8rem,5vw,3.2rem)",fontWeight:900,margin:"0 0 0.75rem",lineHeight:1.1,fontFamily:ff}}>
+          {L.tagName||L.appName}<br/>
+          <span style={{background:`linear-gradient(135deg,${T.accent},#ff6b35)`,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{L.tagline}</span>
+        </h1>
+        <p style={{color:T.textMuted,fontSize:16,marginBottom:"1.5rem"}}>{L.subtitle}</p>
+        <Inp placeholder={"🔍  "+L.search} value={search} onChange={e=>setSearch(e.target.value)} style={{maxWidth:520,margin:"0 auto",display:"block"}}/>
+      </div>
+      {/* Stats */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"0.75rem",maxWidth:480,margin:"0 auto 2rem"}}>
+        {[["200+",L.restaurants],["4.8★","Rating"],["30 "+L.min,"~"]].map(([v,l])=>
+          <div key={l} style={{textAlign:"center",background:T.bgGlass,border:`1px solid ${T.border}`,borderRadius:14,padding:"0.9rem"}}>
+            <div style={{fontSize:18,fontWeight:800,color:T.accent,fontFamily:ff}}>{v}</div>
+            <div style={{fontSize:12,color:T.textMuted}}>{l}</div>
+          </div>
+        )}
+      </div>
+      {/* Promo banner */}
+      <div style={{background:`linear-gradient(135deg,${T.accentDark},${T.accent},#ff6b35)`,borderRadius:20,padding:"1.5rem 2rem",marginBottom:"2rem",display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"1rem"}}>
+        <div>
+          <div style={{fontSize:22,fontWeight:900,color:"#fff",fontFamily:ff}}>{L.promoBanner}</div>
+          <div style={{fontSize:13,color:"rgba(255,255,255,0.85)",marginTop:4}}>{L.promoCode2}</div>
+        </div>
+        <div style={{fontSize:48}}>🎉</div>
+      </div>
+      {/* Category filter */}
+      <div style={{display:"flex",gap:"0.5rem",overflowX:"auto",marginBottom:"1.5rem",paddingBottom:4,scrollbarWidth:"none"}}>
+        {cats.map(c=><button key={c} onClick={()=>setCat(c)} style={{
+          background:cat===c?T.accent:T.bgCard,color:cat===c?"#fff":T.textMuted,
+          border:`1px solid ${cat===c?T.accent:T.border}`,borderRadius:30,
+          padding:"7px 16px",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap",
+          transition:"all 0.18s",outline:"none",flexShrink:0
+        }}>{L.categories[c]}</button>)}
+      </div>
+      {/* Restaurant grid */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"1rem"}}>
+        {filtered.map(r=>(
+          <Card key={r.id} onClick={()=>navigate("restaurant",r)} style={{overflow:"hidden",padding:0}}>
+            <div style={{height:150,position:"relative",overflow:"hidden"}}>
+              <img src={r.img} alt={r.name} style={{width:"100%",height:"100%",objectFit:"cover",display:"block",transition:"transform 0.4s"}}
+                onMouseEnter={e=>e.currentTarget.style.transform="scale(1.06)"}
+                onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"}/>
+              <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(0,0,0,0.5) 0%,transparent 55%)"}}/>
+              {r.discount&&<div style={{position:"absolute",top:10,right:10,background:T.red,color:"#fff",borderRadius:8,padding:"3px 9px",fontSize:11,fontWeight:700}}>−{r.discount}</div>}
+              <div style={{position:"absolute",bottom:8,left:10,fontSize:24}}>{r.emoji}</div>
+            </div>
+            <div style={{padding:"0.9rem 1.1rem"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
+                <div style={{fontWeight:800,fontSize:15,fontFamily:ff}}>{r.name}</div>
+                <Star rating={r.rating}/>
+              </div>
+              <div style={{display:"flex",gap:10,fontSize:12,color:T.textMuted,marginBottom:8,flexWrap:"wrap"}}>
+                <span>⏱ {r.time} {L.min}</span>
+                <span>🚚 {r.deliveryFree?L.free:`${r.deliveryFee}₸`}</span>
+                <span>📦 {r.count}</span>
+              </div>
+              <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                {r.tags.slice(0,2).map(t=><Badge key={t}>{t}</Badge>)}
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+    {/* FAB */}
+    <div style={{position:"fixed",bottom:20,right:20,zIndex:200}}>
+      <Btn onClick={()=>navigate("courier-register")} style={{borderRadius:50,padding:"12px 18px",boxShadow:`0 6px 24px ${T.accentGlow}`,fontSize:14}}>🛵 {L.becomeСourier}</Btn>
+    </div>
+  </div>;
+}
+
+/* ─── RESTAURANT PAGE ─── */
+function RestaurantPage({restaurant,navigate,cart,setCart,setToast}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const menu=MENU[restaurant.id]||[];
+  const[search,setSearch]=useState("");
+  const addToCart=item=>{
+    setCart(prev=>({...prev,[item.id]:(prev[item.id]||0)+1,_items:{...(prev._items||{}),[item.id]:item}}));
+    setToast("🛒 "+item.name+" — "+L.added);
+  };
+  const filtered=menu.filter(i=>i.name.toLowerCase().includes(search.toLowerCase()));
+  const ff="'Syne',sans-serif";
+  const count=Object.entries(cart).filter(([k])=>k!=="_items").reduce((a,[,v])=>a+v,0);
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+      <div style={{maxWidth:1200,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",height:60}}>
+        <Btn variant="ghost" onClick={()=>navigate("home")}>{L.back}</Btn>
+        <Btn size="sm" onClick={()=>navigate("cart")}>🛒 {count>0&&`(${count})`}</Btn>
+      </div>
+    </nav>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"0 1rem 3rem"}} className="fade-in">
+      <div style={{height:220,borderRadius:20,overflow:"hidden",position:"relative",margin:"1rem 0"}}>
+        <img src={restaurant.img} alt={restaurant.name} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+        <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(10,10,15,0.85),transparent 55%)"}}/>
+        <div style={{position:"absolute",bottom:16,left:20}}>
+          <h1 style={{fontSize:28,fontWeight:900,margin:"0 0 6px",color:"#fff",fontFamily:ff}}>{restaurant.name}</h1>
+          <div style={{display:"flex",gap:12,fontSize:13,color:"rgba(255,255,255,0.8)",flexWrap:"wrap"}}>
+            <Star rating={restaurant.rating}/><span>⏱ {restaurant.time} {L.min}</span><span>🚚 {restaurant.deliveryFree?L.free:`${restaurant.deliveryFee}₸`}</span>
+          </div>
+        </div>
+      </div>
+      <Inp placeholder={"🔍 "+L.search} value={search} onChange={e=>setSearch(e.target.value)} style={{marginBottom:"1.25rem"}}/>
+      <div style={{display:"grid",gap:"0.75rem"}}>
+        {filtered.map(item=>(
+          <Card key={item.id} hover={false} style={{display:"flex",padding:0,overflow:"hidden",gap:0}}>
+            <div style={{width:90,minHeight:90,flexShrink:0,position:"relative"}}>
+              <img src={item.img} alt={item.name} style={{width:"100%",height:"100%",objectFit:"cover",position:"absolute",inset:0}}/>
+            </div>
+            <div style={{flex:1,padding:"0.8rem",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
+              <div>
+                <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3,flexWrap:"wrap"}}>
+                  <span style={{fontWeight:700,fontSize:14}}>{item.name}</span>
+                  {item.popular&&<Badge color={T.green}>🔥</Badge>}
+                </div>
+                <div style={{color:T.textMuted,fontSize:12,marginBottom:4,lineHeight:1.4}}>{item.desc}</div>
+                <div style={{fontSize:11,color:T.textSub}}>{item.cal} ккал</div>
+              </div>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",justifyContent:"center",gap:8,padding:"0.8rem",minWidth:100,flexShrink:0}}>
+              <div style={{fontWeight:800,fontSize:16,color:T.accent,whiteSpace:"nowrap"}}>{item.price.toLocaleString()}₸</div>
+              <Btn size="sm" onClick={()=>addToCart(item)}>{cart[item.id]?`✓ ${cart[item.id]}`:L.addToCart}</Btn>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  </div>;
+}
+
+/* ─── CART PAGE ─── */
+function CartPage({navigate,cart,setCart,user}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[promo,setPromo]=useState("");
+  const[promoOk,setPromoOk]=useState(false);
+  const[address,setAddress]=useState("ул. Абая 150, кв. 42, Алматы");
+  const[pay,setPay]=useState("card");
+  const ff="'Syne',sans-serif";
+  const items=Object.entries(cart).filter(([k])=>k!=="_items").map(([k,qty])=>({...(cart._items?.[k]||{id:k,name:"Блюдо",price:1000,emoji:"🍽️"}),qty})).filter(i=>i.qty>0);
+  const sub=items.reduce((a,i)=>a+i.price*i.qty,0);
+  const del=sub>=5000?0:499;
+  const disc=promoOk?Math.round(sub*0.2):0;
+  const total=sub+del-disc;
+  const updQ=(id,d)=>setCart(prev=>{const nv=Math.max(0,(prev[id]||0)+d);if(nv===0){const n={...prev};delete n[id];if(n._items)delete n._items[id];return n;}return{...prev,[id]:nv};});
+  const handleOrder=()=>{
+    if(!address.trim()){alert("Мекенжайды енгізіңіз / Введите адрес");return;}
+    setCart({});navigate("tracking");
+  };
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+      <div style={{maxWidth:1200,margin:"0 auto",display:"flex",alignItems:"center",height:60,gap:12}}>
+        <Btn variant="ghost" onClick={()=>navigate("home")}>{L.back}</Btn>
+        <h2 style={{margin:0,fontSize:18,fontWeight:800,fontFamily:ff}}>🛒 {L.cart}</h2>
+      </div>
+    </nav>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"1.5rem 1rem 3rem"}} className="fade-in">
+      {items.length===0?<Card style={{textAlign:"center",padding:"3rem 2rem",marginTop:"2rem"}}>
+        <div style={{fontSize:56,marginBottom:"1rem"}}>🛒</div>
+        <h3 style={{fontFamily:ff,marginBottom:"1rem",color:T.text}}>{L.emptyCart}</h3>
+        <Btn onClick={()=>navigate("home")}>{L.goToMenu}</Btn>
+      </Card>:<div style={{display:"grid",gridTemplateColumns:"1fr",gap:"1.5rem"}}>
+        {/* Items */}
+        <div>
+          <div style={{display:"grid",gap:"0.6rem",marginBottom:"1.25rem"}}>
+            {items.map(item=><Card key={item.id} hover={false} style={{display:"flex",alignItems:"center",gap:"0.75rem",padding:0,overflow:"hidden"}}>
+              <div style={{width:72,height:72,flexShrink:0,position:"relative"}}>
+                {item.img?<img src={item.img} alt={item.name} style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
+                :<div style={{width:"100%",height:"100%",background:T.bgCardHover,display:"flex",alignItems:"center",justifyContent:"center",fontSize:28}}>{item.emoji}</div>}
+              </div>
+              <div style={{flex:1,padding:"0.6rem 0"}}>
+                <div style={{fontWeight:700,fontSize:14}}>{item.name}</div>
+                <div style={{color:T.accent,fontWeight:700,marginTop:2}}>{(item.price*item.qty).toLocaleString()}₸</div>
+                <div style={{fontSize:12,color:T.textMuted}}>{item.price.toLocaleString()}₸ × {item.qty}</div>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:6,padding:"0 0.9rem"}}>
+                <button onClick={()=>updQ(item.id,-1)} style={{width:30,height:30,borderRadius:8,background:T.bgCardHover,border:`1px solid ${T.border}`,color:T.text,cursor:"pointer",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
+                <span style={{fontWeight:700,minWidth:20,textAlign:"center",color:T.text}}>{item.qty}</span>
+                <button onClick={()=>updQ(item.id,1)} style={{width:30,height:30,borderRadius:8,background:T.accent,border:"none",color:"#fff",cursor:"pointer",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+              </div>
+            </Card>)}
+          </div>
+          {/* Free delivery hint */}
+          {del>0&&<div style={{background:T.accentGlow,border:`1px solid ${T.accent}44`,borderRadius:12,padding:"10px 14px",fontSize:13,color:T.accent,marginBottom:"1rem"}}>
+            💡 {L.freeDeliveryHint} (ещё {(5000-sub).toLocaleString()}₸)
+          </div>}
+          {/* Address */}
+          <Card style={{marginBottom:"1rem"}}>
+            <h4 style={{fontWeight:700,marginBottom:"0.75rem",fontFamily:ff}}>📍 {L.orderAddress}</h4>
+            <Inp value={address} onChange={e=>setAddress(e.target.value)} placeholder={L.orderAddress}/>
+          </Card>
+          {/* Payment */}
+          <Card style={{marginBottom:"1.5rem"}}>
+            <h4 style={{fontWeight:700,marginBottom:"0.75rem",fontFamily:ff}}>💳 {L.payMethod}</h4>
+            {[["card","💳 Банковская карта"],["cash","💵 Наличные"],["kaspi","🟠 Kaspi Pay"]].map(([k,l])=>
+              <label key={k} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 0",cursor:"pointer"}}>
+                <input type="radio" checked={pay===k} onChange={()=>setPay(k)} style={{accentColor:T.accent,width:16,height:16}}/><span style={{fontSize:14,color:T.text}}>{l}</span>
+              </label>
+            )}
+          </Card>
+        </div>
+        {/* Summary */}
+        <Card style={{padding:"1.25rem"}}>
+          <h3 style={{marginBottom:"1.25rem",fontWeight:800,fontFamily:ff}}>{L.total}</h3>
+          <div style={{display:"grid",gap:8,marginBottom:"1.25rem"}}>
+            {[[L.subtotal,sub],[L.delivery,del],promoOk&&[`${L.discount} (FIRST20)`,-disc]].filter(Boolean).map(([k,v])=>
+              <div key={k} style={{display:"flex",justifyContent:"space-between",fontSize:14}}>
+                <span style={{color:T.textMuted}}>{k}</span>
+                <span style={{color:v<0?T.green:T.text,fontWeight:v<0?700:400}}>{v<0?"−":""}{Math.abs(v).toLocaleString()}₸</span>
+              </div>
+            )}
+            <div style={{borderTop:`1px solid ${T.border}`,paddingTop:10,display:"flex",justifyContent:"space-between",fontWeight:800,fontSize:18}}>
+              <span style={{color:T.text}}>{L.total}</span><span style={{color:T.accent}}>{total.toLocaleString()}₸</span>
+            </div>
+          </div>
+          {!promoOk&&<div style={{display:"flex",gap:8,marginBottom:"0.75rem"}}>
+            <Inp value={promo} onChange={e=>setPromo(e.target.value)} placeholder={L.promoCode} style={{flex:1}}/>
+            <Btn variant="secondary" onClick={()=>{if(promo.toUpperCase()==="FIRST20")setPromoOk(true);else alert("Промокод не найден");}}>{L.apply}</Btn>
+          </div>}
+          {promoOk&&<div style={{color:T.green,fontSize:13,marginBottom:"0.75rem",padding:"8px 12px",background:T.green+"11",borderRadius:8}}>{L.promoApplied}</div>}
+          <Btn fullWidth size="lg" onClick={handleOrder}>{L.checkout} — {total.toLocaleString()}₸</Btn>
+          <div style={{textAlign:"center",fontSize:12,color:T.textMuted,marginTop:10}}>{L.securePayment}</div>
+        </Card>
+      </div>}
+    </div>
+  </div>;
+}
+
+/* ─── TRACKING PAGE ─── */
+function TrackingPage({navigate}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[idx,setIdx]=useState(0);
+  const[eta,setEta]=useState(28);
+  const[showChat,setShowChat]=useState(false);
+  const[chatMsg,setChatMsg]=useState("");
+  const[chatHistory,setChatHistory]=useState([{from:"courier",text:"Саламатсызба! Тапсырысыңызды алдым, жолдамын 🛵"}]);
+  const ff="'Syne',sans-serif";
+  const statuses=["placed","preparing","ready","pickup","arrived"];
+  const statusLabels=[L.orderStatus.placed,L.orderStatus.preparing,L.orderStatus.ready,L.orderStatus.pickup,L.orderStatus.arrived];
+  const statusIcons=["✅","👨‍🍳","📦","🛵","🎉"];
+  useEffect(()=>{
+    const timer=setInterval(()=>setEta(e=>Math.max(0,e-0.5)),1000);
+    const t1=setTimeout(()=>setIdx(1),4000);
+    const t2=setTimeout(()=>setIdx(2),10000);
+    const t3=setTimeout(()=>setIdx(3),18000);
+    const t4=setTimeout(()=>setIdx(4),28000);
+    return()=>{clearInterval(timer);[t1,t2,t3,t4].forEach(clearTimeout);};
+  },[]);
+  const orderNum=useRef(Math.floor(Math.random()*9000)+1000);
+  const sendMsg=()=>{
+    if(!chatMsg.trim())return;
+    setChatHistory(h=>[...h,{from:"user",text:chatMsg}]);
+    const m=chatMsg;setChatMsg("");
+    setTimeout(()=>setChatHistory(h=>[...h,{from:"courier",text:"Жақсы, түсіндім! 👍"}]),1200);
+  };
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+      <div style={{maxWidth:900,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",height:60}}>
+        <Btn variant="ghost" onClick={()=>navigate("home")}>← {L.home}</Btn>
+        <span style={{fontWeight:800,fontSize:15,fontFamily:ff}}>📦 {L.trackOrder}</span>
+        <span style={{color:T.textMuted,fontSize:12}}>FF-{orderNum.current}</span>
+      </div>
+    </nav>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"1.5rem 1rem 3rem"}} className="fade-in">
+      {/* Status card */}
+      <Card style={{textAlign:"center",marginBottom:"1.25rem",background:idx===4?T.green+"11":T.bgCard,borderColor:idx===4?T.green:T.border}}>
+        <div style={{fontSize:48,marginBottom:"0.5rem"}}>{statusIcons[idx]}</div>
+        <h2 style={{fontSize:22,fontWeight:900,margin:"0 0 0.5rem",fontFamily:ff}}>{statusLabels[idx]}</h2>
+        {idx<4&&<div style={{fontSize:36,fontWeight:900,color:T.accent,fontFamily:ff}}>{Math.ceil(eta)} {L.min}<div style={{fontSize:13,fontWeight:400,color:T.textMuted,marginTop:4}}>{L.estimatedTime}</div></div>}
+      </Card>
+      {/* Map */}
+      <Card style={{padding:0,overflow:"hidden",marginBottom:"1.25rem"}}>
+        <div style={{padding:"0.9rem 1.1rem 0.5rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <span style={{fontWeight:700,fontFamily:ff}}>🗺️ {L.liveMap}</span>
+          <span style={{fontSize:12,color:T.green}}>● Live</span>
+        </div>
+        <CourierMap status={statuses[idx]}/>
+        <div style={{padding:"0.6rem 1.1rem",borderTop:`1px solid ${T.border}`,display:"flex",justifyContent:"space-between",fontSize:13,flexWrap:"wrap",gap:4}}>
+          <span style={{color:T.textMuted}}>🛵 Асан Қожаберген</span>
+          <span style={{color:T.accent}}>★ 4.9 · 347</span>
+        </div>
+      </Card>
+      {/* Courier actions */}
+      <Card style={{marginBottom:"1.25rem"}}>
+        <h4 style={{fontWeight:700,marginBottom:"0.75rem",fontFamily:ff}}>📞 Курьермен байланыс</h4>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+          <Btn variant="green" onClick={()=>alert("📞 +7 777 123 45 67 — Асан")} style={{flex:1}}>{L.callCourier}</Btn>
+          <Btn onClick={()=>setShowChat(s=>!s)} style={{flex:1}}>💬 {L.chatCourier}</Btn>
+        </div>
+        {showChat&&<div style={{marginTop:"1rem"}}>
+          <div style={{background:T.bgCardHover,borderRadius:12,padding:"0.75rem",maxHeight:180,overflowY:"auto",marginBottom:"0.75rem",display:"flex",flexDirection:"column",gap:8}}>
+            {chatHistory.map((m,i)=><div key={i} style={{display:"flex",justifyContent:m.from==="user"?"flex-end":"flex-start"}}>
+              <div style={{background:m.from==="user"?T.accent:T.bgCard,color:m.from==="user"?"#fff":T.text,borderRadius:10,padding:"7px 12px",fontSize:13,maxWidth:"75%"}}>{m.text}</div>
+            </div>)}
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <Inp value={chatMsg} onChange={e=>setChatMsg(e.target.value)} placeholder="Хабарлама..." style={{flex:1}} onKeyDown={e=>e.key==="Enter"&&sendMsg()}/>
+            <Btn onClick={sendMsg}>➤</Btn>
+          </div>
+        </div>}
+      </Card>
+      {/* Status steps */}
+      <Card>
+        <h3 style={{marginBottom:"1.25rem",fontWeight:800,fontFamily:ff}}>📋 {L.deliverySteps}</h3>
+        {statusLabels.map((s,i)=>(
+          <div key={i} style={{display:"flex",gap:"0.75rem",marginBottom:i<statusLabels.length-1?"1rem":0}}>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",minWidth:36}}>
+              <div style={{width:36,height:36,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,border:`2px solid ${i<=idx?T.accent:T.border}`,background:i<=idx?T.accent+"22":"transparent",transition:"all 0.4s",flexShrink:0}}>{i<idx?"✓":statusIcons[i]}</div>
+              {i<statusLabels.length-1&&<div style={{width:2,flex:1,minHeight:16,background:i<idx?T.accent:T.border,margin:"4px 0",transition:"background 0.4s"}}/>}
+            </div>
+            <div style={{flex:1,paddingTop:7}}>
+              <div style={{fontWeight:i===idx?700:400,color:i<=idx?T.text:T.textMuted,fontSize:14}}>{s}</div>
+            </div>
+            {i<idx&&<div style={{color:T.green,fontSize:13,paddingTop:8}}>✅</div>}
+          </div>
+        ))}
+      </Card>
+    </div>
+  </div>;
+}
+
+/* ─── ACCOUNT PAGE ─── */
+function AccountPage({navigate,user,setUser}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[tab,setTab]=useState("profile");
+  const[users,setUsers]=useLS("ffg_users",[]);
+  const[name,setName]=useState(user?.name||"");
+  const[phone,setPhone]=useState(user?.phone||"");
+  const ff="'Syne',sans-serif";
+  if(!user)return <div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center"}}>
+    <Card style={{textAlign:"center",padding:"2rem"}}>
+      <div style={{fontSize:48,marginBottom:"1rem"}}>🔒</div>
+      <h3 style={{color:T.text,marginBottom:"1rem",fontFamily:ff}}>{L.login}</h3>
+      <Btn onClick={()=>navigate("login")}>{L.loginBtn}</Btn>
+    </Card>
+  </div>;
+  const orders=[
+    {id:"FF-2341",date:"15 мая",restaurant:"Burger Palace",items:"Классик × 2",total:5470,status:"✅"},
+    {id:"FF-2198",date:"10 мая",restaurant:"Sushi Master",items:"Калифорния × 3",total:9170,status:"✅"},
+    {id:"FF-2051",date:"3 мая",restaurant:"Pizza Roma",items:"Пепперони × 1",total:4488,status:"✅"},
+  ];
+  const tabs=[["profile",`👤 ${L.myProfile}`],["orders",`📦 ${L.myOrders}`],["addresses",`📍 ${L.myAddresses}`],["favorites",`❤️ ${L.myFavorites}`]];
+  const saveProfile=()=>{
+    const updated={...user,name,phone};
+    setUser(updated);
+    setUsers(users.map(u=>u.id===user.id?updated:u));
+    alert("Сохранено!");
+  };
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+      <div style={{maxWidth:900,margin:"0 auto",display:"flex",alignItems:"center",height:60,gap:12}}>
+        <Btn variant="ghost" onClick={()=>navigate("home")}>{L.back}</Btn>
+        <h2 style={{margin:0,fontSize:18,fontWeight:800,fontFamily:ff}}>👤 {L.myProfile}</h2>
+      </div>
+    </nav>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"1.5rem 1rem 3rem"}} className="fade-in">
+      <Card style={{display:"flex",alignItems:"center",gap:"1.25rem",marginBottom:"1.5rem",padding:"1.25rem",flexWrap:"wrap"}}>
+        <div style={{width:60,height:60,borderRadius:"50%",background:T.accent+"33",border:`2px solid ${T.accent}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,flexShrink:0}}>👤</div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontWeight:800,fontSize:18,fontFamily:ff,color:T.text}}>{user.name}</div>
+          <div style={{color:T.textMuted,fontSize:13}}>{user.phone||user.email}</div>
+        </div>
+        <Badge color={T.green}>⭐ Premium</Badge>
+      </Card>
+      <div style={{display:"flex",gap:"0.5rem",marginBottom:"1.25rem",flexWrap:"wrap",overflowX:"auto"}}>
+        {tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} style={{background:tab===k?T.accent:T.bgCard,color:tab===k?"#fff":T.textMuted,border:`1px solid ${tab===k?T.accent:T.border}`,borderRadius:10,padding:"7px 14px",fontSize:13,fontWeight:600,cursor:"pointer",outline:"none",whiteSpace:"nowrap",transition:"all 0.18s"}}>{l}</button>)}
+      </div>
+      {tab==="profile"&&<Card>
+        <div style={{display:"grid",gap:"0.75rem"}}>
+          <Inp value={name} onChange={e=>setName(e.target.value)} placeholder={L.name}/>
+          <Inp value={phone} onChange={e=>setPhone(e.target.value)} placeholder={L.phone}/>
+          <Inp value={user.email} onChange={()=>{}} placeholder={L.email}/>
+          <Btn fullWidth onClick={saveProfile}>{L.saveChanges}</Btn>
+        </div>
+      </Card>}
+      {tab==="orders"&&<div style={{display:"grid",gap:"0.75rem"}}>
+        {orders.map(o=><Card key={o.id} hover={false}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8}}>
+            <div>
+              <div style={{fontWeight:700,marginBottom:3,fontFamily:ff}}>{o.restaurant}</div>
+              <div style={{color:T.textMuted,fontSize:13}}>{o.items}</div>
+              <div style={{color:T.textSub,fontSize:12}}>{o.date} · #{o.id}</div>
+            </div>
+            <div style={{textAlign:"right"}}>
+              <div style={{fontWeight:800,color:T.accent}}>{o.total.toLocaleString()}₸</div>
+              <Badge color={T.green}>{o.status} Жеткізілді</Badge>
+            </div>
+          </div>
+        </Card>)}
+      </div>}
+      {tab==="addresses"&&<div style={{display:"grid",gap:"0.75rem"}}>
+        {[["🏠","ул. Абая 150, кв. 42","Негізгі"],["🏢","пр. Аль-Фараби 77, офис 203",""]].map(([ic,addr,badge])=>
+          <Card key={addr} hover={false} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+            <div><div style={{fontWeight:700,marginBottom:3,fontFamily:ff}}>{ic}</div><div style={{color:T.textMuted,fontSize:13}}>{addr}</div></div>
+            {badge&&<Badge color={T.green}>{badge}</Badge>}
+          </Card>
+        )}
+        <Btn fullWidth variant="secondary">{L.addAddress}</Btn>
+      </div>}
+      {tab==="favorites"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:"0.75rem"}}>
+        {RESTAURANTS.slice(0,3).map(r=><Card key={r.id} onClick={()=>navigate("restaurant",r)} style={{overflow:"hidden",padding:0}}>
+          <div style={{height:110,position:"relative",overflow:"hidden"}}>
+            <img src={r.img} alt={r.name} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+            <div style={{position:"absolute",bottom:6,left:8,fontSize:20}}>{r.emoji}</div>
+          </div>
+          <div style={{padding:"0.7rem 0.9rem"}}>
+            <div style={{fontWeight:700,fontSize:14,fontFamily:ff}}>{r.name}</div>
+            <div style={{color:T.textMuted,fontSize:12}}><Star rating={r.rating}/> · {r.time} {L.min}</div>
+          </div>
+        </Card>)}
+      </div>}
+    </div>
+  </div>;
+}
+
+/* ─── COURIER REGISTER PAGE ─── */
+function CourierRegisterPage({navigate,setUser}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[name,setName]=useState("");
+  const[phone,setPhone]=useState("");
+  const[transport,setTransport]=useState("bike");
+  const[submitted,setSubmitted]=useState(false);
+  const ff="'Syne',sans-serif";
+  const handleSubmit=()=>{
+    if(!name||!phone){alert("Барлық өрістерді толтырыңыз");return;}
+    setSubmitted(true);
+    setTimeout(()=>navigate("courier"),2000);
+  };
+  if(submitted)return <div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center"}}>
+    <Card style={{textAlign:"center",padding:"3rem",maxWidth:400}}>
+      <div style={{fontSize:60,marginBottom:"1rem"}}>🎉</div>
+      <h2 style={{fontFamily:ff,color:T.text,marginBottom:"0.5rem"}}>Өтінім қабылданды!</h2>
+      <p style={{color:T.textMuted}}>Курьер панеліне кіресіз...</p>
+    </Card>
+  </div>;
+  return <div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
+    <div style={{maxWidth:440,width:"100%"}} className="fade-in">
+      <Card style={{padding:"2rem"}}>
+        <div style={{textAlign:"center",marginBottom:"1.5rem"}}>
+          <div style={{fontSize:40,marginBottom:8}}>🛵</div>
+          <h2 style={{fontFamily:ff,fontWeight:900,fontSize:22,color:T.text}}>{L.becomeСourier}</h2>
+          <p style={{color:T.textMuted,fontSize:13,marginTop:4}}>Günde 15,000₸-ға дейін табыс</p>
+        </div>
+        <div style={{display:"grid",gap:"0.75rem"}}>
+          <Inp placeholder={L.name} value={name} onChange={e=>setName(e.target.value)}/>
+          <Inp placeholder={L.phone} value={phone} onChange={e=>setPhone(e.target.value)}/>
+          <select value={transport} onChange={e=>setTransport(e.target.value)} style={{width:"100%",background:T.inputBg,color:T.text,border:`1px solid ${T.border}`,borderRadius:12,padding:"12px 16px",fontSize:14,outline:"none"}}>
+            <option value="bike">🛵 Мотоцикл</option>
+            <option value="bicycle">🚴 Велосипед</option>
+            <option value="car">🚗 Авто</option>
+          </select>
+          <Btn fullWidth size="lg" onClick={handleSubmit}>{L.registerBtn}</Btn>
+        </div>
+        <div style={{textAlign:"center",marginTop:"1rem"}}>
+          <Btn variant="ghost" onClick={()=>navigate("home")}>{L.back}</Btn>
+        </div>
+      </Card>
+    </div>
+  </div>;
+}
+
+/* ─── COURIER PAGE ─── */
+function CourierPage({navigate,user}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const[online,setOnline]=useState(false);
+  const[active,setActive]=useState(null);
+  const[sIdx,setSIdx]=useState(0);
+  const[showChat,setShowChat]=useState(false);
+  const[chatMsg,setChatMsg]=useState("");
+  const[chatHistory,setChatHistory]=useState([]);
+  const ff="'Syne',sans-serif";
+  const pending=[
+    {id:"FF-2501",restaurant:"Burger Palace",address:"ул. Жибек Жолы 45, кв. 12",items:"Классик × 2, Картошка × 1",total:5870,distance:"1.2 км",client:"Алибек С.",clientPhone:"+7 777 111 22 33"},
+    {id:"FF-2502",restaurant:"Pizza Roma",address:"пр. Достык 88, кв. 7",items:"Пепперони × 1",total:3990,distance:"2.4 км",client:"Динара М.",clientPhone:"+7 777 444 55 66"},
+  ];
+  const nextBtns=[L.nextBtn0,L.nextBtn1,L.nextBtn2];
+  const statuses=[L.courierstatus0,L.courierstatus1,L.courierstatus2,L.courierstatus3];
+  const sendMsg=()=>{
+    if(!chatMsg.trim())return;
+    setChatHistory(h=>[...h,{from:"courier",text:chatMsg}]);
+    const m=chatMsg;setChatMsg("");
+    setTimeout(()=>setChatHistory(h=>[...h,{from:"client",text:"Жақсы, рахмет! 👍"}]),1200);
+  };
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+      <div style={{maxWidth:900,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",height:60}}>
+        <Btn variant="ghost" onClick={()=>navigate("home")}>← {L.home}</Btn>
+        <span style={{fontWeight:800,fontSize:15,fontFamily:ff}}>🛵 Курьер</span>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <span style={{fontSize:12,color:online?T.green:T.textMuted}}>{online?L.onlineNow:L.offlineNow}</span>
+          <button onClick={()=>setOnline(o=>!o)} style={{width:48,height:26,borderRadius:13,background:online?T.green:T.textSub,border:"none",cursor:"pointer",position:"relative",transition:"background 0.3s"}}>
+            <div style={{position:"absolute",top:3,left:online?25:3,width:20,height:20,borderRadius:"50%",background:"#fff",transition:"left 0.3s"}}/>
+          </button>
+        </div>
+      </div>
+    </nav>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"1.5rem 1rem 3rem"}} className="fade-in">
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"0.75rem",marginBottom:"1.5rem"}}>
+        {[[L.earnings,"12,400₸",T.green],[L.orders,"8",T.accent],[L.rating,"★ 4.9",T.blue]].map(([l,v,c])=>
+          <Card key={l} hover={false} style={{textAlign:"center",padding:"0.9rem"}}>
+            <div style={{fontSize:18,fontWeight:800,color:c,fontFamily:ff}}>{v}</div>
+            <div style={{color:T.textMuted,fontSize:12}}>{l}</div>
+          </Card>
+        )}
+      </div>
+      {active?<div>
+        <Card style={{marginBottom:"1rem",borderColor:T.accent}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"0.75rem",flexWrap:"wrap",gap:8}}>
+            <h3 style={{margin:0,fontWeight:800,fontFamily:ff}}>{L.activeOrder} #{active.id}</h3>
+            <Badge>{statuses[sIdx]}</Badge>
+          </div>
+          <div style={{color:T.textMuted,fontSize:14,marginBottom:3}}>📍 {active.address}</div>
+          <div style={{color:T.textMuted,fontSize:14,marginBottom:3}}>🍔 {active.items}</div>
+          <div style={{color:T.textMuted,fontSize:14,marginBottom:"1rem"}}>👤 {active.client} · <span style={{color:T.blue,cursor:"pointer"}} onClick={()=>alert(`📞 ${active.clientPhone}`)}>{active.clientPhone}</span></div>
+          <CourierMap status={["placed","preparing","pickup","arrived"][sIdx]}/>
+          <div style={{marginTop:"0.75rem",display:"flex",gap:8,flexWrap:"wrap"}}>
+            {sIdx<3?<Btn fullWidth size="lg" onClick={()=>setSIdx(i=>i+1)}>{nextBtns[sIdx]}</Btn>
+            :<Btn fullWidth size="lg" variant="ghost" onClick={()=>{setActive(null);setSIdx(0);}}>{L.finishBtn}</Btn>}
+          </div>
+          <div style={{marginTop:"0.75rem"}}>
+            <Btn variant="secondary" fullWidth onClick={()=>setShowChat(s=>!s)}>💬 {L.chatCourier}</Btn>
+            {showChat&&<div style={{marginTop:"0.75rem"}}>
+              <div style={{background:T.bgCardHover,borderRadius:12,padding:"0.75rem",maxHeight:150,overflowY:"auto",marginBottom:"0.5rem",display:"flex",flexDirection:"column",gap:6}}>
+                {chatHistory.length===0&&<div style={{color:T.textMuted,fontSize:13,textAlign:"center"}}>Хабарлама жоқ</div>}
+                {chatHistory.map((m,i)=><div key={i} style={{display:"flex",justifyContent:m.from==="courier"?"flex-end":"flex-start"}}>
+                  <div style={{background:m.from==="courier"?T.accent:T.bgCard,color:m.from==="courier"?"#fff":T.text,borderRadius:10,padding:"6px 10px",fontSize:13,maxWidth:"70%"}}>{m.text}</div>
+                </div>)}
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <Inp value={chatMsg} onChange={e=>setChatMsg(e.target.value)} placeholder="Хабарлама..." style={{flex:1}}/>
+                <Btn onClick={sendMsg}>➤</Btn>
+              </div>
+            </div>}
+          </div>
+        </Card>
+      </div>:<>
+        <h3 style={{fontWeight:800,marginBottom:"0.75rem",fontFamily:ff}}>📋 {L.pendingOrders}</h3>
+        {!online?<Card style={{textAlign:"center",padding:"3rem"}}>
+          <div style={{fontSize:48,marginBottom:"1rem"}}>😴</div>
+          <h3 style={{color:T.text,fontFamily:ff}}>{L.offlineNow}</h3>
+          <p style={{color:T.textMuted,marginTop:"0.5rem"}}>Онлайн режимін қосыңыз</p>
+        </Card>:<div style={{display:"grid",gap:"0.75rem"}}>
+          {pending.map(o=><Card key={o.id}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:"0.75rem",flexWrap:"wrap",gap:8}}>
+              <div>
+                <div style={{fontWeight:800,fontSize:16,fontFamily:ff}}>{o.restaurant}</div>
+                <div style={{color:T.textMuted,fontSize:13,marginTop:3}}>{o.items}</div>
+                <div style={{color:T.textMuted,fontSize:13,marginTop:3}}>📍 {o.address}</div>
+                <div style={{color:T.textMuted,fontSize:13,marginTop:3}}>👤 {o.client}</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{color:T.accent,fontWeight:800,fontSize:18}}>{o.total.toLocaleString()}₸</div>
+                <div style={{color:T.textMuted,fontSize:13}}>📏 {o.distance}</div>
+              </div>
+            </div>
+            <div style={{display:"flex",gap:8}}>
+              <Btn onClick={()=>setActive(o)} style={{flex:1}}>{L.accept}</Btn>
+              <Btn variant="secondary" onClick={()=>{}}>{L.skip}</Btn>
+            </div>
+          </Card>)}
+        </div>}
+      </>}
+    </div>
+  </div>;
+}
+
+/* ─── ADMIN PAGE ─── */
+function AdminPage({navigate,user}){
+  const{dark,lang}=useTheme();const T=getT(dark);const L=LANGS[lang];
+  const ff="'Syne',sans-serif";
+  if(!user?.isAdmin)return <div style={{minHeight:"100vh",background:T.bg,display:"flex",alignItems:"center",justifyContent:"center"}}>
+    <Card style={{textAlign:"center",padding:"2rem",maxWidth:360}}>
+      <div style={{fontSize:48,marginBottom:"1rem"}}>🔒</div>
+      <h3 style={{color:T.text,fontFamily:ff,marginBottom:"1rem"}}>Рұқсат жоқ</h3>
+      <Btn onClick={()=>navigate("admin-login")}>Әкімші ретінде кіру</Btn>
+    </Card>
+  </div>;
+  const[tab,setTab]=useState("dashboard");
+  const[restaurants,setRestaurants]=useState(RESTAURANTS);
+  const[couriers,setCouriers]=useState([
+    {name:"Асан Қ.",rating:4.9,deliveries:347,status:"🟢 Белсенді",earnings:"14,500₸",phone:"+7 777 111 22 33"},
+    {name:"Болат Р.",rating:4.7,deliveries:213,status:"🟡 Жеткізуде",earnings:"8,200₸",phone:"+7 777 444 55 66"},
+    {name:"Нурлан С.",rating:4.8,deliveries:189,status:"🔴 Оффлайн",earnings:"0₸",phone:"+7 777 777 88 99"},
+  ]);
+  const tabs=[["dashboard",`📊 ${L.dashboard}`],["orders",`📦 ${L.orders}`],["restaurants",`🍽️ ${L.restaurantsTab}`],["couriers",`🛵 ${L.couriersTab}`]];
+  const recentOrders=[
+    ["FF-2501","Алибек С.","Burger Palace","5,870₸","🟢 Жеткізілді","14:32"],
+    ["FF-2502","Динара М.","Sushi Master","12,450₸","🟡 Жолда","14:18"],
+    ["FF-2503","Арман Б.","Pizza Roma","7,980₸","🔵 Дайындалуда","14:05"],
+    ["FF-2504","Айгуль Н.","Shawarma King","3,200₸","🟢 Жеткізілді","13:50"],
+  ];
+  return <div style={{minHeight:"100vh",background:T.bg,color:T.text}}>
+    <nav style={{position:"sticky",top:0,zIndex:100,background:T.navBg,backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`,padding:"0 1rem"}}>
+      <div style={{maxWidth:1200,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",height:60,flexWrap:"wrap",gap:8}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <Btn variant="ghost" size="sm" onClick={()=>navigate("home")}>← {L.home}</Btn>
+          <span style={{fontSize:16,fontWeight:800,fontFamily:ff}}>⚙️ {L.admin}</span>
+        </div>
+        <Badge color={T.green}>FastFoodGo Admin v2.0</Badge>
+      </div>
+    </nav>
+    <div style={{maxWidth:1200,margin:"0 auto",padding:"1.5rem 1rem 3rem"}} className="fade-in">
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:"0.75rem",marginBottom:"1.5rem"}}>
+        {[["📦 "+L.orders,"142","+12%",T.accent],["💰 Табыс","284,300₸","+8%",T.green],["🛵 "+L.couriersTab,"23 белсенді","—",T.blue],["⭐ "+L.rating,"4.8 / 5","—",T.accent]].map(([l,v,c,col])=>
+          <Card key={l} hover={false} style={{padding:"0.9rem"}}>
+            <div style={{fontSize:20,fontWeight:900,color:col,marginBottom:3,fontFamily:ff}}>{v}</div>
+            <div style={{color:T.textMuted,fontSize:12}}>{l}</div>
+            <div style={{fontSize:12,color:c.startsWith("+")?T.green:T.textSub,marginTop:3}}>{c}</div>
+          </Card>
+        )}
+      </div>
+      <div style={{display:"flex",gap:"0.5rem",marginBottom:"1.25rem",overflowX:"auto",flexWrap:"wrap"}}>
+        {tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} style={{background:tab===k?T.accent:T.bgCard,color:tab===k?"#fff":T.textMuted,border:`1px solid ${tab===k?T.accent:T.border}`,borderRadius:10,padding:"7px 14px",fontSize:13,fontWeight:600,cursor:"pointer",outline:"none",whiteSpace:"nowrap",transition:"all 0.18s"}}>{l}</button>)}
+      </div>
+      {tab==="dashboard"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:"1.25rem"}}>
+        <Card>
+          <h4 style={{fontWeight:700,marginBottom:"0.75rem",fontFamily:ff}}>📈 {L.salesChart}</h4>
+          <div style={{display:"flex",alignItems:"flex-end",gap:4,height:90}}>
+            {[30,45,62,80,95,110,85,70,90,122,100,72].map((h,i)=><div key={i} style={{flex:1,height:`${h/1.22}%`,background:i===9?T.accent:T.accent+"44",borderRadius:4,transition:"height 0.5s"}}/>)}
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:T.textSub,marginTop:5}}>
+            <span>9:00</span><span>12:00</span><span>15:00</span><span>18:00</span><span>21:00</span>
+          </div>
+        </Card>
+        <Card>
+          <h4 style={{fontWeight:700,marginBottom:"0.75rem",fontFamily:ff}}>🍽️ {L.topRestaurants}</h4>
+          {RESTAURANTS.slice(0,4).map((r,i)=><div key={r.id} style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+            <span style={{fontSize:16,minWidth:22}}>{"🥇🥈🥉4️⃣"[i*2]+("🥇🥈🥉4️⃣"[i*2+1]||"")}</span>
+            <span style={{flex:1,fontSize:13,color:T.text}}>{r.name}</span>
+            <div style={{height:5,width:80,background:T.border,borderRadius:3,overflow:"hidden"}}>
+              <div style={{height:"100%",width:`${100-i*22}%`,background:T.accent,borderRadius:3}}/>
+            </div>
+          </div>)}
+        </Card>
+      </div>}
+      {tab==="orders"&&<Card>
+        <h3 style={{fontWeight:800,marginBottom:"1rem",fontFamily:ff}}>{L.latestOrders}</h3>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:500}}>
+            <thead><tr style={{borderBottom:`1px solid ${T.border}`}}>
+              {["ID","Клиент","Мейрамхана","Сома","Күй","Уақыт"].map(h=><th key={h} style={{padding:"9px 10px",color:T.textMuted,textAlign:"left",fontWeight:600,whiteSpace:"nowrap"}}>{h}</th>)}
+            </tr></thead>
+            <tbody>
+              {recentOrders.map((row,ri)=><tr key={ri} style={{borderBottom:`1px solid ${T.border}`}}>
+                {row.map((cell,i)=><td key={i} style={{padding:"10px",color:i===0?T.accent:T.text,whiteSpace:"nowrap"}}>{cell}</td>)}
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </Card>}
+      {tab==="restaurants"&&<div style={{display:"grid",gap:"0.75rem"}}>
+        {restaurants.map(r=><Card key={r.id} hover={false} style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{width:46,height:46,borderRadius:10,overflow:"hidden",flexShrink:0}}>
+              <img src={r.img} alt={r.name} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+            </div>
+            <div>
+              <div style={{fontWeight:700,fontFamily:ff}}>{r.name}</div>
+              <div style={{color:T.textMuted,fontSize:12}}><Star rating={r.rating}/></div>
+            </div>
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <Btn variant="secondary" size="sm">{L.editBtn}</Btn>
+            <Btn variant="danger" size="sm" onClick={()=>setRestaurants(rs=>rs.filter(x=>x.id!==r.id))}>{L.deleteBtn}</Btn>
+          </div>
+        </Card>)}
+        <Btn fullWidth>{L.addRestaurant}</Btn>
+      </div>}
+      {tab==="couriers"&&<div style={{display:"grid",gap:"0.75rem"}}>
+        {couriers.map((c,i)=><Card key={i} hover={false} style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{width:44,height:44,borderRadius:"50%",background:T.accent+"22",border:`2px solid ${T.accent}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>🛵</div>
+            <div>
+              <div style={{fontWeight:700,fontFamily:ff}}>{c.name}</div>
+              <div style={{color:T.textMuted,fontSize:12}}>★ {c.rating} · {c.deliveries} · <span style={{color:T.blue,cursor:"pointer"}} onClick={()=>alert(`📞 ${c.phone}`)}>{c.phone}</span></div>
+            </div>
+          </div>
+          <div style={{textAlign:"right"}}>
+            <div style={{marginBottom:3,fontSize:13}}>{c.status}</div>
+            <div style={{color:T.accent,fontWeight:700,fontSize:14}}>{c.earnings}</div>
+          </div>
+        </Card>)}
+      </div>}
+    </div>
+  </div>;
+}
+
+/* ─── APP ROOT ─── */
+function App(){
+  const[dark,setDark]=useLS("ffg_dark",true);
+  const[lang,setLang]=useLS("ffg_lang","ru");
+  const[page,setPage]=useState("home");
+  const[rest,setRest]=useState(null);
+  const[cart,setCart]=useLS("ffg_cart",{});
+  const[user,setUser]=useLS("ffg_user",null);
+  const[toast,setToastMsg]=useState(null);
+  const T=getT(dark);
+  const setToast=msg=>{setToastMsg(msg);setTimeout(()=>setToastMsg(null),3000);};
+  useEffect(()=>{
+    document.body.className=dark?"dark":"light";
+    document.body.style.background=T.bg;
+  },[dark,T.bg]);
+  const nav=(p,data=null)=>{
+    if(p==="restaurant"&&data)setRest(data);
+    setPage(p);window.scrollTo(0,0);
+  };
+  return <ThemeCtx.Provider value={{dark,setDark,lang,setLang}}>
+    {toast&&<Toast msg={toast} onClose={()=>setToastMsg(null)}/>}
+    {page==="home"&&<HomePage navigate={nav} cart={cart} setCart={setCart} user={user}/>}
+    {page==="restaurant"&&rest&&<RestaurantPage restaurant={rest} navigate={nav} cart={cart} setCart={setCart} setToast={setToast}/>}
+    {page==="cart"&&<CartPage navigate={nav} cart={cart} setCart={setCart} user={user}/>}
+    {page==="tracking"&&<TrackingPage navigate={nav}/>}
+    {page==="account"&&<AccountPage navigate={nav} user={user} setUser={setUser}/>}
+    {page==="login"&&<AuthPage navigate={nav} setUser={setUser} mode="login"/>}
+    {page==="register"&&<AuthPage navigate={nav} setUser={setUser} mode="register"/>}
+    {page==="admin-login"&&<AdminLoginPage navigate={nav} setUser={setUser}/>}
+    {page==="admin"&&<AdminPage navigate={nav} user={user}/>}
+    {page==="courier"&&<CourierPage navigate={nav} user={user}/>}
+    {page==="courier-register"&&<CourierRegisterPage navigate={nav} setUser={setUser}/>}
+  </ThemeCtx.Provider>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
